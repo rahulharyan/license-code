@@ -1,108 +1,110 @@
 # XTS License Generator
 
-A self-contained, MAC-locked, time-limited software licensing module for Python/Windows apps.
-Drop this folder into any project to add offline license generation and validation.
+A small Windows tool that creates a `license.dat` file for a customer.
+The license works only on **one machine** (locked to its MAC address) and only for **30 or 60 days**.
 
-## What it does
+---
 
-- **MAC-locked licenses**: a license is bound to a machine's MAC address.
-- **Time-limited**: 30 or 60 day validity with exact date+time expiry.
-- **Broker/customer ID binding**: license tied to a customer identifier.
-- **Tamper-proof file**: `license.dat` is encrypted (SHA-256 keystream XOR) and authenticated (HMAC-SHA256). Editing it invalidates it.
-- **System clock rollback detection**: moving the clock back is detected.
-- **Instance limit**: restrict how many copies run at once on one machine (Windows mutex).
+## 1. For the admin: generate a license (no setup needed)
 
-## Files
+1. Open `XTS_License_Generator.exe`.
+2. Fill in:
+   - **Customer Broker ID**: the customer's ID, e.g. `CUSTOMER123`
+   - **Customer MAC Address**: the customer machine's MAC, e.g. `18-60-24-AD-58-43`
+   - **License Validity**: 30 or 60 days
+   - **Maximum Simultaneous Instances**: how many copies of the app may run at once
+   - **License Output Folder**: where to save `license.dat`
+3. Click **Generate license.dat**.
+4. Send `license.dat` to the customer **privately**.
 
-| File | Purpose |
-|------|---------|
-| `license_manager.py` | Core engine. Generation + validation. Import this in your app. |
-| `admin_ui.py` | Optional GUI (customtkinter) to generate `license.dat`. |
-| `__init__.py` | Makes the folder an importable package. |
+**How to find the customer's MAC address:** on the customer's PC, open CMD and run:
+```
+getmac
+```
+Use the **Physical Address** of the active network adapter.
 
-## Install / Dependencies
+---
 
-- **Core (`license_manager.py`)**: Python standard library only. **No pip install needed.**
-- **Admin GUI (`admin_ui.py`)** (optional):
-  ```
-  pip install customtkinter
-  ```
-  (`tkinter` usually ships with Python.)
+## 2. For developers: set up the project
 
-Python 3.8+ recommended.
+Needs **[uv](https://docs.astral.sh/uv/)** installed. Python is installed by uv if missing.
 
-## Usage
+Open CMD in the project folder and run:
 
-### 1. Generate a license (admin / vendor side)
+```
+uv sync
+```
+This creates the `.venv` folder and installs everything.
+
+Run the app from source:
+```
+uv run python admin_ui.py
+```
+
+---
+
+## 3. How to create the exe
+
+From the project folder, run:
+```
+uv run python build_exe.py
+```
+
+The exe is created at:
+```
+dist\XTS_License_Generator.exe
+```
+
+- It is a **single file**: copy it to any Windows PC and run it. No Python needed.
+- The app icon comes from `assets\XTS_License_Generator.ico`. To change the icon, replace that file and build again.
+- `build\` and `dist\` are build output. They are not committed to git.
+
+---
+
+## 4. Use the license check in your own app
+
+Copy `license_manager.py` into your app, then:
 
 ```python
-from license_manager import create_customer_license
-
-result = create_customer_license(
-    broker_id="CUSTOMER123",          # customer identifier
-    mac_address="18-60-24-AD-58-43",  # target machine MAC
-    duration_days=30,                 # 30 or 60 only
-    max_instances=1,                  # 1..50 simultaneous runs
-    output_file="license.dat",        # where to save
-)
-print(result)  # path, purchase_date, expiry_date, etc.
-```
-
-Or run the GUI:
-```
-python admin_ui.py
-```
-
-To read the target machine's MAC (run on the customer's machine):
-```python
-from license_manager import get_current_mac, get_available_macs
-print(get_current_mac())      # primary MAC
-print(get_available_macs())   # all detected MACs
-```
-
-### 2. Validate a license (user / app side)
-
-```python
-from license_manager import (
-    check_license,
-    acquire_instance_slot,
-    release_instance_slot,
-)
+from license_manager import check_license, acquire_instance_slot, release_instance_slot
 
 info = check_license(expected_broker_id="CUSTOMER123")
-
 if not info["valid"]:
-    print("License error:", info["status"], "-", info["message"])
-    # exit / block app
-else:
-    slot = acquire_instance_slot(info)      # enforce max_instances
-    if not slot["acquired"]:
-        print(slot["message"])               # e.g. limit reached
-        # exit / block app
-    else:
-        try:
-            ...  # run your application
-        finally:
-            release_instance_slot(slot["slot"])
+    print("License error:", info["message"])
+    raise SystemExit(1)
+
+slot = acquire_instance_slot(info)          # enforces max instances
+if not slot["acquired"]:
+    print(slot["message"])
+    raise SystemExit(1)
+
+try:
+    ...  # run your app
+finally:
+    release_instance_slot(slot["slot"])
 ```
 
-`check_license()` searches for `license.dat` beside the EXE first, then in
-`%LOCALAPPDATA%\XTS_License_Generator\license.dat`.
+The app looks for `license.dat` in this order:
+1. Next to the app's exe
+2. `%LOCALAPPDATA%\XTS_License_Generator\license.dat`
 
-## IMPORTANT: shared secret
+---
 
-`_LICENSE_SECRET` in `license_manager.py` (near the top) **must be identical**
-in the admin build (that generates licenses) and the user build (that validates them).
-Change it to your own value and keep it private. If they differ, every license fails validation.
+## Project files
 
-## WARNING: do not commit `license.dat`
+| File | What it does |
+|---|---|
+| `admin_ui.py` | The app window (GUI) |
+| `license_manager.py` | Creates and checks licenses. Uses only the Python standard library |
+| `build_exe.py` | Builds the exe |
+| `assets\XTS_License_Generator.ico` | App icon |
+| `pyproject.toml` | Project and dependency list for uv |
 
-A generated `license.dat` is customer- and machine-specific. **Never push it to GitHub.**
-Share only this module's code; distribute `license.dat` privately to each customer.
-Add `license.dat` to your `.gitignore`.
+---
 
-## Windows vs non-Windows
+## Important
 
-- **MAC detection**: uses Windows `getmac` first, then a cross-platform `uuid.getnode()` fallback. Works on non-Windows via the fallback.
-- **Instance limit**: uses Windows named mutex. On non-Windows, the instance check is skipped (always "acquired").
-- The rest (encryption, expiry, clock-tamper, broker/MAC binding) is cross-platform.
+- **Secret key:** `_LICENSE_SECRET` in `license_manager.py` must be the **same** in this generator and in every app that checks the license. If it differs, every license fails. Do not change it unless you rebuild everything.
+- **Never commit `license.dat`** to git. Each file belongs to one customer and one machine.
+- **Security:** the license file is encrypted and signed. If anyone edits it, it stops working. Moving the system clock back is also detected.
+- **Windows only** for the instance limit. Other features also work on other systems.
