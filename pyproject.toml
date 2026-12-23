@@ -1,0 +1,13 @@
+[project]
+name = "xts-license-generator"
+version = "1.0.0"
+description = "XTS License Generator: MAC-locked, time-limited license.dat generator"
+requires-python = ">=3.10"
+dependencies = [
+    "customtkinter>=5.2",
+]
+
+[dependency-groups]
+dev = [
+    "pyinstaller>=6.0",
+]

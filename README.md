@@ -1,4 +1,4 @@
-# License Module
+# XTS License Generator
 
 A self-contained, MAC-locked, time-limited software licensing module for Python/Windows apps.
 Drop this folder into any project to add offline license generation and validation.
@@ -87,7 +87,7 @@ else:
 ```
 
 `check_license()` searches for `license.dat` beside the EXE first, then in
-`%LOCALAPPDATA%\RMSAutomation\license.dat`.
+`%LOCALAPPDATA%\XTS_License_Generator\license.dat`.
 
 ## IMPORTANT: shared secret
 

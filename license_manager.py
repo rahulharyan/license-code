@@ -10,7 +10,7 @@ import uuid
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-APP_DATA_DIR = Path(os.getenv("LOCALAPPDATA", Path.home())) / "RMSAutomation"
+APP_DATA_DIR = Path(os.getenv("LOCALAPPDATA", Path.home())) / "XTS_License_Generator"
 LOCAL_LICENSE_FILE = APP_DATA_DIR / "license.dat"
 CLOCK_STATE_FILE = APP_DATA_DIR / "clock_state.dat"
 
@@ -760,7 +760,7 @@ def acquire_instance_slot(license_info):
         base = _instance_mutex_base(instance_key)
 
         for slot in range(1, max_instances + 1):
-            mutex_name = f"Local\\RMSAutomation_{base}_{slot}"
+            mutex_name = f"Local\\XTS_License_Generator_{base}_{slot}"
             handle = CreateMutexW(None, False, mutex_name)
 
             if not handle:
@@ -784,7 +784,7 @@ def acquire_instance_slot(license_info):
             "max_instances": max_instances,
             "message": (
                 f"Maximum simultaneous instances reached ({max_instances}).\n\n"
-                "Close another RMS Automation window and try again."
+                "Close another XTS License Generator window and try again."
             ),
         }
 
@@ -812,6 +812,6 @@ def release_instance_slot(slot=None):
             pass
 
 
-def acquire_single_instance(name="RMSAutomation_User"):
+def acquire_single_instance(name="XTS_License_Generator_User"):
     """Backward-compatible helper; old callers no longer block startup."""
     return True

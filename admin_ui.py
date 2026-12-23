@@ -1,3 +1,4 @@
+import sys
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from pathlib import Path
@@ -13,6 +14,10 @@ MUTED = "#9CA3AF"
 BORDER = "#374151"
 ACCENT = "#2563EB"
 ACCENT_HOVER = "#1D4ED8"
+
+# Works from source and from the PyInstaller onefile exe.
+BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
+ICON_PATH = BASE_DIR / "assets" / "XTS_License_Generator.ico"
 
 
 def select_output_folder():
@@ -119,7 +124,10 @@ ctk.set_appearance_mode("dark")
 ctk.set_default_color_theme("blue")
 
 root = ctk.CTk()
-root.title("RMS Automation - License Admin")
+root.title("XTS License Generator")
+# customtkinter sets its own icon after ~200 ms, so set ours after that.
+if ICON_PATH.exists():
+    root.after(250, lambda: root.iconbitmap(str(ICON_PATH)))
 root.geometry("620x700")
 root.minsize(520, 500)
 root.resizable(True, True)
@@ -142,7 +150,7 @@ card.pack(fill="both", expand=True, padx=35, pady=35)
 
 ctk.CTkLabel(
     card,
-    text="RMS License Admin",
+    text="XTS License Generator",
     font=("Segoe UI", 28, "bold"),
     text_color=TEXT,
 ).pack(pady=(35, 5))
@@ -278,7 +286,7 @@ ctk.CTkLabel(
 folder_frame = ctk.CTkFrame(card, fg_color="transparent")
 folder_frame.pack(fill="x", padx=45, pady=(7, 20))
 
-output_folder_var = tk.StringVar(value=str(Path.home() / "RMS_Licenses"))
+output_folder_var = tk.StringVar(value=str(Path.home() / "XTS_Licenses"))
 
 folder_entry = ctk.CTkEntry(
     folder_frame,
